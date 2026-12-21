@@ -120,7 +120,6 @@ def main() -> None:
         "kv": kv_mode,
         "kv-pool": kv_pool,
         "spec": int(os.environ.get("BASALT_SPEC", "4")),
-        "suffix-draft": int(os.environ.get("BASALT_SUFFIX_DRAFT", "3")),
         "prompt-cache": int(os.environ.get("BASALT_PROMPT_CACHE", "6")),
         "prompt-cache-root": int(os.environ.get("BASALT_PROMPT_CACHE_ROOT", "2048")),
         "checkpoint-pool-mib": int(os.environ.get("BASALT_CHECKPOINT_POOL_MIB", "8192")),
