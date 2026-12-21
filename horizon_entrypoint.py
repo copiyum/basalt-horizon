@@ -118,6 +118,7 @@ def main() -> None:
         "server": {
             "host": args.host,
             "port": int(args.port),
+            "allowed-host": ["*"],
             "totals-file": "off",
         },
     }
