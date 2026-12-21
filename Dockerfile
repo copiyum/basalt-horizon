@@ -35,7 +35,7 @@ RUN if getent passwd ubuntu >/dev/null; then userdel ubuntu && rm -rf /home/ubun
 ENV HOME=/data \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HUB_ENABLE_HF_TRANSFER=1 \
+    HF_XET_HIGH_PERFORMANCE=1 \
     PATH=/opt/basalt/bin:$PATH
 
 USER 1000:1000

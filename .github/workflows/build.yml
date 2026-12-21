@@ -32,7 +32,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/copiyum/basalt-horizon:v0.10.0-r2
+            ghcr.io/copiyum/basalt-horizon:v0.10.0-r3
             ghcr.io/copiyum/basalt-horizon:v0.10.0
             ghcr.io/copiyum/basalt-horizon:latest
           cache-from: type=gha

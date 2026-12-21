@@ -96,19 +96,36 @@ def main() -> None:
         kv_mode = "fp8"
 
     max_running = max(1, min(64, int(args.max_num_seqs)))
+    max_context = int(args.max_model_len)
     alias = args.served_model_name or args.model
+
+    # Pre-allocate full KV pool when total slots*ctx fits comfortably in 96GB RTX PRO 6000
+    # (e.g. 32 * 131072 = 4.19M tokens -> 25.6 GiB KV + 52 GiB weights + 6.4 GiB slot state = 84 GiB)
+    kv_pool_env = os.environ.get("BASALT_KV_POOL", "").strip().lower()
+    if kv_pool_env == "full":
+        kv_pool: object = "full"
+    elif kv_pool_env == "true":
+        kv_pool = True
+    elif kv_pool_env.isdigit():
+        kv_pool = int(kv_pool_env)
+    else:
+        kv_pool = "full" if (max_running * max_context <= 4_200_000) else True
 
     model_cfg = {
         "model": pack_path,
         "alias": alias,
         "gpu": "0",
-        "max-context": int(args.max_model_len),
+        "max-context": max_context,
         "max-running": max_running,
         "kv": kv_mode,
-        "kv-pool": True,
+        "kv-pool": kv_pool,
+        "spec": int(os.environ.get("BASALT_SPEC", "4")),
+        "suffix-draft": int(os.environ.get("BASALT_SUFFIX_DRAFT", "3")),
         "prompt-cache": int(os.environ.get("BASALT_PROMPT_CACHE", "6")),
         "prompt-cache-root": int(os.environ.get("BASALT_PROMPT_CACHE_ROOT", "2048")),
-        "checkpoint-pool-mib": int(os.environ.get("BASALT_CHECKPOINT_POOL_MIB", "4096")),
+        "checkpoint-pool-mib": int(os.environ.get("BASALT_CHECKPOINT_POOL_MIB", "8192")),
+        "conversation-cache-mib": int(os.environ.get("BASALT_CONVERSATION_CACHE_MIB", "16384")),
+        "conversation-cache-slots": int(os.environ.get("BASALT_CONVERSATION_CACHE_SLOTS", str(max_running))),
         "stall-seconds": int(os.environ.get("BASALT_STALL_SECONDS", "300")),
     }
 
