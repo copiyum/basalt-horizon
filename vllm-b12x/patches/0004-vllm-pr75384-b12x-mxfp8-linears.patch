@@ -1,0 +1,17 @@
+diff --git a/vllm/model_executor/kernels/linear/__init__.py b/vllm/model_executor/kernels/linear/__init__.py
+index e3ec1d7d4049..052cc163adf1 100644
+--- a/vllm/model_executor/kernels/linear/__init__.py
++++ b/vllm/model_executor/kernels/linear/__init__.py
+@@ -620,9 +620,11 @@ def _resolve_backend_kernels(
+ _POSSIBLE_MXFP8_KERNELS: dict[PlatformEnum, list[type[Mxfp8LinearKernel]]] = {
+     PlatformEnum.CUDA: [
+         FlashInferCutedslMxfp8LinearKernel,
++        # SM12x only. Ahead of CUTLASS, which is several times slower there
++        # at small M (decode).
++        B12xMxfp8LinearKernel,
+         FlashInferCutlassMxfp8LinearKernel,
+         MarlinMxfp8LinearKernel,
+-        B12xMxfp8LinearKernel,
+         EmulationMxfp8LinearKernel,
+         HummingMxfp8LinearKernel,
+         FlashInferTrtllmMxfp8LinearKernel,

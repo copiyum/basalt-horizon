@@ -1,0 +1,41 @@
+name: Build and Push vLLM NemoChonk b12x Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'vllm-b12x/**'
+      - '.github/workflows/build-vllm-b12x.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout (SHA-256 compatible)
+        run: git clone --depth=1 --branch main https://github.com/${{ github.repository }}.git .
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./vllm-b12x
+          file: ./vllm-b12x/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/copiyum/basalt-horizon:vllm-nemochonk-b12x
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

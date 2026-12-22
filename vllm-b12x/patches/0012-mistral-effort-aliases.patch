@@ -1,0 +1,30 @@
+--- a/vllm/tokenizers/mistral.py
++++ b/vllm/tokenizers/mistral.py
+@@ -179,7 +179,27 @@
+         )
+ 
+ 
++# LAB: clients send the effort names of other vendors, and switch thinking off with
++# template arguments. The model knows low, high and max and always reasons, so map
++# each to the nearest one instead of failing the request.
++_EFFORT_ALIASES = {"none": "low", "minimal": "low", "medium": "high", "xhigh": "max"}
++
++
++def _map_foreign_reasoning_args(request: "ChatCompletionRequest") -> None:
++    if request.chat_template is None and request.chat_template_kwargs is not None:
++        kwargs = request.chat_template_kwargs
++        off = False in (kwargs.get("enable_thinking"), kwargs.get("thinking"))
++        effort = "low" if off else kwargs.get("reasoning_effort")
++        if effort and not request.reasoning_effort:
++            request.reasoning_effort = effort
++        request.chat_template_kwargs = None
++    effort = request.reasoning_effort
++    if effort in _EFFORT_ALIASES:
++        request.reasoning_effort = _EFFORT_ALIASES[effort]
++
++
+ def validate_request_params(request: "ChatCompletionRequest"):
++    _map_foreign_reasoning_args(request)
+     if request.chat_template is not None or request.chat_template_kwargs is not None:
+         raise VLLMValidationError(
+             "chat_template is not supported for Mistral tokenizers.",
