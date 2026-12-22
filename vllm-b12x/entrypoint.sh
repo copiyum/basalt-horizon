@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-# Convert "--model <path>" (passed by Horizon) to positional <path> for `vllm serve`,
-# while keeping all other flags intact.
 MODEL=""
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -23,18 +21,35 @@ while [[ $# -gt 0 ]]; do
 done
 
 LOG_FILE="/tmp/vllm-startup.log"
+{
+  echo "=== GPU/DRIVER ==="
+  nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader 2>&1 || true
+  echo "=== FILES ==="
+  ls -lh "${MODEL:-/models/weights}" 2>&1 | head -n 15 || true
+} | tee "$LOG_FILE"
+
 if [[ -n "$MODEL" ]]; then
-  echo "[vllm-horizon-entry] exec: vllm serve $MODEL ${ARGS[*]}"
-  vllm serve "$MODEL" "${ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+  echo "[vllm-horizon-entry] exec: vllm serve $MODEL ${ARGS[*]}" | tee -a "$LOG_FILE"
+  vllm serve "$MODEL" "${ARGS[@]}" 2>&1 | tee -a "$LOG_FILE"
   RC=${PIPESTATUS[0]}
 else
-  echo "[vllm-horizon-entry] exec: vllm serve ${ARGS[*]}"
-  vllm serve "${ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+  echo "[vllm-horizon-entry] exec: vllm serve ${ARGS[*]}" | tee -a "$LOG_FILE"
+  vllm serve "${ARGS[@]}" 2>&1 | tee -a "$LOG_FILE"
   RC=${PIPESTATUS[0]}
 fi
 
 if [[ $RC -ne 0 ]]; then
-  # Write tail of logs to /dev/termination-log (4 KiB K8s limit) so exact traceback is visible via K8s Pod status.
-  tail -c 3800 "$LOG_FILE" > /dev/termination-log 2>/dev/null || true
+  {
+    head -n 6 "$LOG_FILE"
+    echo "=== ROOT CAUSE ==="
+    # Strip the noisy parent api_server traceback so EngineCore's actual error fits in 3.8 KiB.
+    python3 -c '
+s = open("/tmp/vllm-startup.log", errors="replace").read()
+cut = s.find("Traceback (most recent call last):\n  File \"/usr/local/bin/vllm\"")
+if cut != -1:
+    s = s[:cut]
+print(s[-3300:])
+' 2>/dev/null || tail -c 3300 "$LOG_FILE"
+  } | head -c 3800 > /dev/termination-log 2>/dev/null || true
 fi
 exit "$RC"
