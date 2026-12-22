@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+# Default optimal + CUDA 13.2 forward-compat env vars (in case Horizon deploy omits server_env)
+export VLLM_ML5_GDP="${VLLM_ML5_GDP:-mxfp8}"
+export VLLM_ENABLE_CUDA_COMPATIBILITY="${VLLM_ENABLE_CUDA_COMPATIBILITY:-1}"
+export LD_LIBRARY_PATH="/usr/local/cuda/compat:${LD_LIBRARY_PATH:-/usr/local/nvidia/lib64:/usr/local/cuda/lib64}"
+
 MODEL=""
 ARGS=()
 while [[ $# -gt 0 ]]; do
