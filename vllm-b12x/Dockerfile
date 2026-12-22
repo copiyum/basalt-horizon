@@ -15,3 +15,6 @@ RUN set -eu; S=/usr/local/lib/python3.14/dist-packages; C=cb71676c433358f8b91d6c
     rm -rf "$S/flashinfer/experimental/b12x" "$S/b12x"; cp -r flashinfer/experimental/b12x "$S/flashinfer/experimental/b12x"; \
     cp -r flashinfer/experimental/b12x/_compat/b12x "$S/b12x"; rm -rf "$S/flashinfer/experimental/b12x/_compat"; cp _flashinfer_*.py "$S/"; \
     rm -rf /tmp/fi /tmp/patches /tmp/patches-b12x; python3 -m compileall -q "$S/vllm/models/mistral" "$S/b12x" "$S/flashinfer/experimental/b12x/moe"
+COPY entrypoint.sh /usr/local/bin/vllm-horizon-entry.sh
+RUN chmod +x /usr/local/bin/vllm-horizon-entry.sh
+ENTRYPOINT ["/usr/local/bin/vllm-horizon-entry.sh"]

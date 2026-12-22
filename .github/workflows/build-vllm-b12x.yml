@@ -37,5 +37,6 @@ jobs:
           push: true
           tags: |
             ghcr.io/copiyum/basalt-horizon:vllm-nemochonk-b12x
+            ghcr.io/copiyum/basalt-horizon:vllm-nemochonk-b12x-r2
           cache-from: type=gha
           cache-to: type=gha,mode=max
